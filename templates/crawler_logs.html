@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>爬虫日志 - 国网招标公告分析系统</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f5f5f5; color: #333; }
+        .navbar { background: linear-gradient(135deg, #1a73e8, #1557b0); color: white; padding: 12px 24px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+        .navbar a { color: white; text-decoration: none; font-size: 14px; padding: 6px 12px; border-radius: 4px; }
+        .navbar a:hover { background: rgba(255,255,255,0.15); }
+        .navbar a.active { background: rgba(255,255,255,0.2); font-weight: 600; }
+        .navbar .brand { font-size: 16px; font-weight: 700; margin-right: 6px; }
+
+        .container { max-width: 1600px; margin: 0 auto; padding: 20px 24px; }
+
+        .summary-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; margin-bottom: 20px; }
+        .summary-card { background: white; border-radius: 10px; padding: 14px 18px; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+        .summary-card .label { font-size: 11px; color: #5f6368; margin-bottom: 2px; }
+        .summary-card .value { font-size: 22px; font-weight: 700; color: #1a73e8; }
+        .summary-card.ok .value { color: #0d904f; }
+        .summary-card.err .value { color: #d93025; }
+
+        .runs-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; align-items: center; }
+        .runs-bar .label { font-size: 12px; color: #5f6368; font-weight: 600; }
+        .run-chip { padding: 5px 12px; border-radius: 16px; font-size: 12px; cursor: pointer; border: 1px solid #dadce0; background: white; text-decoration: none; color: #333; transition: all .15s; }
+        .run-chip:hover { background: #e8f0fe; border-color: #1a73e8; }
+        .run-chip.active { background: #1a73e8; color: white; border-color: #1a73e8; }
+        .run-chip .badge { display: inline-block; margin-left: 5px; padding: 1px 6px; border-radius: 10px; font-size: 10px; background: #0d904f; color: white; }
+        .run-chip .badge.err { background: #d93025; }
+
+        .table-wrap { background: white; border-radius: 10px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+        table { width: 100%; border-collapse: collapse; }
+        th { background: #f8f9fa; padding: 9px 10px; text-align: left; font-size: 11px; color: #5f6368; font-weight: 600; border-bottom: 2px solid #e8eaed; white-space: nowrap; }
+        td { padding: 8px 10px; font-size: 12px; border-bottom: 1px solid #f1f3f4; vertical-align: middle; }
+        tr.log-row { cursor: pointer; }
+        tr.log-row:hover { background: #f8f9fa; }
+        tr.log-row.error-row { background: #fef7f0; }
+        tr.log-row.error-row:hover { background: #fce8e6; }
+
+        tr.detail-row { display: none; background: #fafafa; }
+        tr.detail-row.show { display: table-row; }
+        tr.detail-row td { padding: 0; border-bottom: 2px solid #1a73e8; }
+        .detail-box { padding: 16px 20px; font-size: 12px; line-height: 1.8; }
+        .detail-box .section { margin-bottom: 12px; }
+        .detail-box .section-title { font-weight: 700; color: #1a73e8; margin-bottom: 4px; font-size: 12px; }
+        .detail-box .section-value { color: #444; word-break: break-all; }
+        .detail-box .url { font-family: monospace; background: #f1f3f4; padding: 4px 10px; border-radius: 4px; display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .detail-box .traceback { background: #fff3e0; border-left: 3px solid #e65100; padding: 10px 14px; border-radius: 0 6px 6px 0; font-family: 'Courier New', monospace; font-size: 11px; max-height: 300px; overflow: auto; white-space: pre-wrap; color: #5d4037; }
+        .detail-box .sample-list { list-style: none; }
+        .detail-box .sample-list li { padding: 3px 0; border-bottom: 1px dotted #e8eaed; }
+        .detail-box .sample-list li:before { content: "▸ "; color: #1a73e8; }
+        .detail-box .empty { color: #999; font-style: italic; }
+
+        .status-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 4px; }
+        .status-dot.success { background: #0d904f; }
+        .status-dot.error { background: #d93025; }
+
+        .num { font-weight: 600; }
+        .num.good { color: #0d904f; }
+        .num.zero { color: #bbb; }
+
+        .expand-icon { display: inline-block; width: 14px; font-size: 10px; color: #999; transition: transform .2s; }
+        .log-row.expanded .expand-icon { transform: rotate(90deg); }
+
+        .http-badge { display: inline-block; padding: 1px 6px; border-radius: 4px; font-size: 10px; font-weight: 600; }
+        .http-badge.http-2xx { background: #e6f4ea; color: #0d904f; }
+        .http-badge.http-3xx { background: #fef7e0; color: #e37400; }
+        .http-badge.http-4xx, .http-badge.http-5xx { background: #fce8e6; color: #d93025; }
+
+        .pagination { display: flex; gap: 8px; justify-content: center; padding: 20px; }
+        .pagination a, .pagination span { padding: 6px 14px; border-radius: 6px; border: 1px solid #dadce0; font-size: 13px; text-decoration: none; color: #333; }
+        .pagination a:hover { background: #e8f0fe; }
+        .pagination .current { background: #1a73e8; color: white; border-color: #1a73e8; }
+
+        .empty { text-align: center; padding: 60px 20px; color: #999; }
+        .refresh-btn { padding: 6px 16px; background: #1a73e8; color: white; border: none; border-radius: 6px; font-size: 13px; cursor: pointer; margin-left: auto; }
+        .refresh-btn:hover { background: #1557b0; }
+
+        .toolbar { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+        .toolbar .filter-btn { padding: 4px 12px; border-radius: 14px; border: 1px solid #dadce0; background: white; font-size: 12px; cursor: pointer; }
+        .toolbar .filter-btn.active { background: #1a73e8; color: white; border-color: #1a73e8; }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <span class="brand">🕷️ 国网招标公告分析系统</span>
+        <a href="/">📋 全部公告</a>
+        <a href="/?tech_only=1">🔬 科技创新</a>
+        <a href="/favorites">⭐ 收藏</a>
+        <a href="/bid-helper">💡 投标助手</a>
+        <a href="/stats">📊 统计</a>
+        <a href="/crawler-logs" class="active">📜 爬虫日志</a>
+    </nav>
+
+    <div class="container">
+        <div class="summary-row">
+            <div class="summary-card">
+                <div class="label">最近运行</div>
+                <div class="value" style="font-size:14px">{{ summary.latest.finished or '暂无' }}</div>
+            </div>
+            <div class="summary-card ok">
+                <div class="label">平台数</div>
+                <div class="value">{{ summary.latest.platforms or 0 }}</div>
+            </div>
+            <div class="summary-card ok">
+                <div class="label">新增公告</div>
+                <div class="value">{{ summary.latest.new or 0 }}</div>
+            </div>
+            <div class="summary-card err">
+                <div class="label">24h 错误平台</div>
+                <div class="value">{{ summary.day.errors or 0 }}</div>
+            </div>
+            <div class="summary-card">
+                <div class="label">24h 总采集</div>
+                <div class="value">{{ summary.day.found or 0 }}</div>
+            </div>
+        </div>
+
+        {% if runs %}
+        <div class="runs-bar">
+            <span class="label">📦 运行批次:</span>
+            <a href="/crawler-logs" class="run-chip {{ 'active' if not selected_run else '' }}">全部</a>
+            {% for r in runs[:12] %}
+            <a href="/crawler-logs?run_id={{ r.run_id }}" class="run-chip {{ 'active' if selected_run == r.run_id else '' }}">
+                {{ r.started[11:16] }}
+                <span class="badge {% if r.error_count %}err{% endif %}">{{ r.total_new or 0 }}</span>
+            </a>
+            {% endfor %}
+            <button class="refresh-btn" onclick="location.reload()">🔄 刷新</button>
+        </div>
+        {% endif %}
+
+        <div class="toolbar">
+            <span style="font-size:12px;color:#5f6368">筛选:</span>
+            <button class="filter-btn active" onclick="filterLogs('all')">全部</button>
+            <button class="filter-btn" onclick="filterLogs('error')">❌ 仅错误</button>
+            <button class="filter-btn" onclick="filterLogs('success')">✅ 仅成功</button>
+            <span style="margin-left:12px;font-size:11px;color:#999">💡 点击行展开详细诊断信息</span>
+        </div>
+
+        {% if logs %}
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width:20px"></th>
+                        <th>时间</th>
+                        <th>平台</th>
+                        <th>策略</th>
+                        <th>状态</th>
+                        <th>获取</th>
+                        <th>新增</th>
+                        <th>耗时</th>
+                        <th>诊断摘要</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for l in logs %}
+                    <tr class="log-row {{ 'error-row' if l.status == 'error' else '' }}" onclick="toggleDetail('detail-{{ l.id }}', this)" id="row-{{ l.id }}">
+                        <td><span class="expand-icon">▶</span></td>
+                        <td style="white-space:nowrap;color:#5f6368;font-size:11px">{{ l.started_at[11:19] or '' }}</td>
+                        <td>
+                            <strong>{{ l.platform_name }}</strong>
+                            <div style="font-size:10px;color:#999">{{ l.platform_key }}</div>
+                        </td>
+                        <td>
+                            <span style="font-size:10px;background:#f1f3f4;padding:2px 7px;border-radius:10px;color:#5f6368">{{ l.strategy or 'auto' }}</span>
+                        </td>
+                        <td>
+                            {% if l.status == 'success' %}
+                            <span class="status-dot success"></span>成功
+                            {% else %}
+                            <span class="status-dot error"></span>失败
+                            {% endif %}
+                        </td>
+                        <td><span class="num {{ 'good' if l.items_found > 0 else 'zero' }}">{{ l.items_found }}</span></td>
+                        <td><span class="num {{ 'good' if l.items_new > 0 else 'zero' }}">{{ l.items_new }}</span></td>
+                        <td style="color:#5f6368;font-size:11px">
+                            {% if l.duration_ms %}{{ (l.duration_ms / 1000) | round(1) }}s{% else %}-{% endif %}
+                        </td>
+                        <td style="max-width:280px">
+                            {% if l.status == 'error' %}
+                            <span style="color:#d93025;font-size:11px" title="{{ l.error_msg }}">{{ l.error_msg[:80] }}{% if l.error_msg and l.error_msg|length > 80 %}...{% endif %}</span>
+                            {% elif l.page_title %}
+                            <span style="color:#5f6368;font-size:11px">📄 {{ l.page_title[:60] }}</span>
+                            {% else %}
+                            <span style="color:#999">-</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    <tr class="detail-row" id="detail-{{ l.id }}">
+                        <td colspan="9">
+                            <div class="detail-box">
+                                <div class="section">
+                                    <div class="section-title">🌐 爬取 URL</div>
+                                    <div class="section-value">
+                                        {% if l.url %}<span class="url" title="{{ l.url }}">{{ l.url[:150] }}</span>
+                                        {% else %}<span class="empty">未记录</span>{% endif %}
+                                    </div>
+                                </div>
+                                <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px">
+                                    <div class="section">
+                                        <div class="section-title">🎯 CSS 选择器</div>
+                                        <div class="section-value" style="font-family:monospace;font-size:11px">{{ l.selector_used or 'N/A (专用爬虫)' }}</div>
+                                    </div>
+                                    <div class="section">
+                                        <div class="section-title">📄 页面标题</div>
+                                        <div class="section-value">{{ l.page_title or '-' }}</div>
+                                    </div>
+                                    <div class="section">
+                                        <div class="section-title">📡 HTTP 状态</div>
+                                        <div class="section-value">
+                                            {% if l.http_status %}
+                                            <span class="http-badge http-{{ '2xx' if l.http_status < 300 else '3xx' if l.http_status < 400 else '4xx' }}">{{ l.http_status }}</span>
+                                            {% else %}-{% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="section">
+                                    <div class="section-title">📋 采集标题样本</div>
+                                    <div class="section-value">
+                                        {% if l._samples %}
+                                        <ul class="sample-list">
+                                            {% for s in l._samples %}<li>{{ s }}</li>{% endfor %}
+                                        </ul>
+                                        {% else %}<span class="empty">无样本</span>{% endif %}
+                                    </div>
+                                </div>
+                                {% if l.status == 'error' %}
+                                <div class="section">
+                                    <div class="section-title">❌ 错误信息</div>
+                                    <div class="section-value" style="color:#d93025;font-weight:600">{{ l.error_msg }}</div>
+                                </div>
+                                {% if l.error_traceback %}
+                                <div class="section">
+                                    <div class="section-title">📜 完整 Traceback (可直接定位代码行)</div>
+                                    <div class="traceback">{{ l.error_traceback }}</div>
+                                </div>
+                                {% endif %}
+                                {% endif %}
+                                <div class="section" style="color:#999;font-size:10px;margin-top:8px">
+                                    日志ID: {{ l.id }} | 批次: {{ l.run_id }} | 耗时: {{ (l.duration_ms/1000)|round(1) }}s
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% set total_pages = ((total + per_page - 1) // per_page) or 1 %}
+        {% if total_pages > 1 %}
+        <div class="pagination">
+            {% if page > 1 %}<a href="?{{ 'run_id=' + selected_run + '&' if selected_run else '' }}page={{ page-1 }}">上一页</a>{% endif %}
+            <span class="current">第 {{ page }} / {{ total_pages }} 页 (共 {{ total }} 条)</span>
+            {% if page < total_pages %}<a href="?{{ 'run_id=' + selected_run + '&' if selected_run else '' }}page={{ page+1 }}">下一页</a>{% endif %}
+        </div>
+        {% endif %}
+
+        {% else %}
+        <div class="empty">
+            <div class="icon">📜</div>
+            <p>暂无爬虫日志</p>
+            <p style="font-size:13px;margin-top:8px">等待爬虫首次运行完成后，日志将在此显示</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <script>
+        function toggleDetail(detailId, rowEl) {
+            const detail = document.getElementById(detailId);
+            const isOpen = detail.classList.contains('show');
+            document.querySelectorAll('.detail-row.show').forEach(r => r.classList.remove('show'));
+            document.querySelectorAll('.log-row.expanded').forEach(r => r.classList.remove('expanded'));
+            if (!isOpen) {
+                detail.classList.add('show');
+                rowEl.classList.add('expanded');
+            }
+        }
+        function filterLogs(type) {
+            document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+            event.target.classList.add('active');
+            document.querySelectorAll('.log-row').forEach(row => {
+                if (type === 'all') row.style.display = '';
+                else if (type === 'error') row.style.display = row.classList.contains('error-row') ? '' : 'none';
+                else if (type === 'success') row.style.display = !row.classList.contains('error-row') ? '' : 'none';
+            });
+            document.querySelectorAll('.detail-row.show').forEach(r => r.classList.remove('show'));
+            document.querySelectorAll('.log-row.expanded').forEach(r => r.classList.remove('expanded'));
+        }
+        setInterval(function() {
+            fetch('/api/crawler/status').then(r => r.json()).then(d => {
+                if (d.running || d.progress === '爬取中...') location.reload();
+            }).catch(() => {});
+        }, 30000);
+    </script>
+</body>
+</html>

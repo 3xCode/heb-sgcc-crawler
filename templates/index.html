@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>国网招标公告分析系统</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif; background: #f0f2f5; color: #333; min-height: 100vh; }
+        
+        /* 导航 */
+        .navbar { background: linear-gradient(135deg, #1a73e8, #1557b0); color: white; padding: 0 24px; display: flex; align-items: center; height: 56px; box-shadow: 0 2px 8px rgba(0,0,0,.15); position: sticky; top: 0; z-index: 100; }
+        .navbar .logo { font-size: 18px; font-weight: 700; margin-right: 32px; }
+        .navbar a { color: rgba(255,255,255,.85); text-decoration: none; margin-right: 20px; font-size: 14px; transition: color .2s; }
+        .navbar a:hover, .navbar a.active { color: white; }
+        .navbar .search-box { margin-left: auto; display: flex; gap: 8px; }
+        .navbar .search-box input { padding: 6px 12px; border: none; border-radius: 4px; width: 240px; font-size: 14px; outline: none; }
+        .navbar .search-box button { padding: 6px 16px; background: #ff6b35; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+        
+        /* 统计卡片 */
+        .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; padding: 20px 24px; max-width: 1400px; margin: 0 auto; }
+        .stat-card { background: white; border-radius: 8px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,.08); text-align: center; }
+        .stat-card .num { font-size: 32px; font-weight: 700; color: #1a73e8; }
+        .stat-card .num.green { color: #0d904f; }
+        .stat-card .num.orange { color: #ff6b35; }
+        .stat-card .num.gray { color: #5f6368; }
+        .stat-card .label { font-size: 13px; color: #5f6368; margin-top: 4px; }
+        
+        /* 工具栏 */
+        .toolbar { max-width: 1400px; margin: 0 auto; padding: 0 24px 16px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+        .toolbar .btn { padding: 8px 16px; border-radius: 4px; border: 1px solid #dadce0; background: white; cursor: pointer; font-size: 13px; transition: all .2s; text-decoration: none; color: #333; }
+        .toolbar .btn:hover { background: #f1f3f4; }
+        .toolbar .btn.active { background: #1a73e8; color: white; border-color: #1a73e8; }
+        .toolbar .btn.tech { background: #e8f0fe; color: #1a73e8; border-color: #1a73e8; }
+        
+        /* 表格 */
+        .table-container { max-width: 1400px; margin: 0 auto; padding: 0 24px; }
+        table { width: 100%; background: white; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,.08); border-collapse: collapse; }
+        th { background: #f8f9fa; padding: 12px 16px; text-align: left; font-size: 13px; color: #5f6368; font-weight: 600; border-bottom: 2px solid #e8eaed; white-space: nowrap; }
+        td { padding: 12px 16px; font-size: 13px; border-bottom: 1px solid #f0f0f0; }
+        tr:hover { background: #f8f9ff; }
+        .title-link { color: #1a73e8; text-decoration: none; font-weight: 500; }
+        .title-link:hover { text-decoration: underline; }
+        .badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; }
+        .badge-tech { background: #e8f5e9; color: #0d904f; }
+        .badge-bid { background: #e3f2fd; color: #1a73e8; }
+        .badge-change { background: #fff3e0; color: #e65100; }
+        .badge-status { background: #e8f5e9; color: #0d904f; }
+        .badge-ended { background: #fce8e6; color: #c5221f; }
+        
+        /* 分页 */
+        .pagination { display: flex; justify-content: center; gap: 8px; padding: 24px; }
+        .pagination a, .pagination span { padding: 8px 14px; border-radius: 4px; border: 1px solid #dadce0; text-decoration: none; color: #333; font-size: 13px; }
+        .pagination a:hover { background: #f1f3f4; }
+        .pagination .current { background: #1a73e8; color: white; border-color: #1a73e8; }
+        
+        .empty { text-align: center; padding: 48px; color: #5f6368; font-size: 14px; }
+
+        /* 爬虫状态栏 */
+        .crawler-bar { max-width: 1400px; margin: 0 auto; padding: 8px 24px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+        .crawler-status { display: flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 500; }
+        .crawler-status.running { background: #e8f5e9; color: #0d904f; }
+        .crawler-status.idle { background: #f1f3f4; color: #5f6368; }
+        .crawler-status .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+        .crawler-status.running .dot { background: #0d904f; animation: pulse 1.5s infinite; }
+        .crawler-status.idle .dot { background: #dadce0; }
+        @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+        .crawler-log { flex: 1; font-size: 11px; color: #5f6368; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 400px; }
+        .crawler-bar .btn-crawl { padding: 6px 14px; border-radius: 20px; border: none; cursor: pointer; font-size: 12px; font-weight: 600; transition: .2s; }
+        .btn-crawl-start { background: #1a73e8; color: white; }
+        .btn-crawl-start:hover { background: #1557b0; }
+        .btn-crawl-stop { background: #c5221f; color: white; }
+        .btn-crawl-stop:hover { background: #a50e0b; }
+        .btn-crawl:disabled { opacity: .5; cursor: not-allowed; }
+
+        /* 触发弹窗 */
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,.4); z-index: 200; justify-content: center; align-items: center; }
+        .modal-overlay.show { display: flex; }
+        .modal { background: white; border-radius: 12px; padding: 24px; width: 360px; box-shadow: 0 8px 30px rgba(0,0,0,.2); }
+        .modal h3 { margin-bottom: 16px; }
+        .modal label { display: block; font-size: 13px; color: #5f6368; margin-bottom: 6px; }
+        .modal input { width: 100%; padding: 8px 12px; border: 1px solid #dadce0; border-radius: 6px; font-size: 14px; }
+        .modal .actions { display: flex; gap: 8px; margin-top: 20px; justify-content: flex-end; }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="logo">📋 国网招标公告分析系统</div>
+        <a href="/" class="{{ 'active' if not keyword and not tech_only else '' }}">全部公告</a>
+        <a href="/?tech_only=1" class="{{ 'active' if tech_only else '' }}">🔬 科技创新</a>
+        <a href="/favorites" class="{{ 'active' if favorites_mode else '' }}">⭐ 收藏</a>
+        <a href="/bid-advisor">🎯 投标顾问</a>
+        <a href="/stats">📊 统计</a>
+        <a href="/crawler-logs">📜 日志</a>
+        <div class="search-box">
+            <input type="text" id="searchInput" placeholder="搜索项目名称/编号/招标人..." value="{{ keyword }}">
+            <button onclick="doSearch()">搜索</button>
+        </div>
+    </nav>
+
+    <!-- 爬虫状态栏 -->
+    <div class="crawler-bar" id="crawlerBar">
+        <div class="crawler-status idle" id="crawlerStatus">
+            <span class="dot"></span>
+            <span id="crawlerStatusText">检查中...</span>
+        </div>
+        <span class="crawler-log" id="crawlerLog"></span>
+        <button class="btn-crawl btn-crawl-start" id="btnCrawlStart" onclick="showCrawlModal()">🕷️ 手动爬取</button>
+        <button class="btn-crawl btn-crawl-stop" id="btnCrawlStop" style="display:none" onclick="stopCrawler()">⏹ 停止</button>
+    </div>
+
+    <!-- 爬取弹窗 -->
+    <div class="modal-overlay" id="crawlModal">
+        <div class="modal">
+            <h3>🕷️ 手动触发爬取</h3>
+            <label>爬取页数（每页约20条）</label>
+            <input type="number" id="crawlPages" value="5" min="1" max="50">
+            <p style="font-size:11px;color:#999;margin-top:6px">建议5-15页覆盖近一周公告，爬取+下载+AI分析耗时较长</p>
+            <div class="actions">
+                <button class="btn-crawl" style="background:#f1f3f4" onclick="hideCrawlModal()">取消</button>
+                <button class="btn-crawl btn-crawl-start" onclick="startCrawler()">开始爬取</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="stats-row">
+        <div class="stat-card">
+            <div class="num">{{ stats.total }}</div>
+            <div class="label">公告总数</div>
+        </div>
+        <div class="stat-card">
+            <div class="num green">{{ stats.tech_innovation }}</div>
+            <div class="label">科技创新项目</div>
+        </div>
+        <div class="stat-card">
+            <div class="num orange">{{ stats.downloaded }}</div>
+            <div class="label">已下载文件</div>
+        </div>
+        <div class="stat-card">
+            <div class="num gray">{{ stats.analyzed }}</div>
+            <div class="label">已AI分析</div>
+        </div>
+    </div>
+
+    <div class="toolbar">
+        <a href="/" class="btn {{ 'active' if not tech_only else '' }}">全部</a>
+        <a href="/?tech_only=1" class="btn tech {{ 'active' if tech_only else '' }}">🔬 仅显示科技创新</a>
+    </div>
+
+    <div class="table-container">
+        {% if announcements %}
+        <table>
+            <thead>
+                <tr>
+                    <th style="width:28%">项目名称</th>
+                    <th>项目编号</th>
+                    <th>来源</th>
+                    <th>招标人</th>
+                    <th>类型</th>
+                    <th>发布日期</th>
+                    <th>状态</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for ann in announcements %}
+                <tr>
+                    <td>
+                        <a href="/detail/{{ ann.notice_id }}" class="title-link">
+                            {{ ann.title or ann.purprj_name or 'N/A' }}
+                        </a>
+                        {% if ann.source_url %}
+                        <a href="{{ ann.source_url }}" target="_blank" rel="noopener" title="打开原始页面" style="text-decoration:none;font-size:12px;margin-left:4px;color:#1a73e8">🔗</a>
+                        {% endif %}
+                        {% if ann.is_tech_innovation %}
+                        <span class="badge badge-tech">科创</span>
+                        {% endif %}
+                    </td>
+                    <td><code style="font-size:12px">{{ ann.code or 'N/A' }}</code></td>
+                    <td>
+                        <span class="badge" style="background:#e8f0fe;color:#1967d2;font-size:11px;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block" title="{{ ann.site_name or ann.site_key or '未知' }}">
+                            {{ ann.site_name or ann.site_key or '未知' }}
+                        </span>
+                    </td>
+                    <td>{{ ann.bid_org or 'N/A' }}</td>
+                    <td>
+                        {% if ann.notice_type_name == '招标公告' %}
+                        <span class="badge badge-bid">招标</span>
+                        {% elif ann.notice_type_name == '变更公告' %}
+                        <span class="badge badge-change">变更</span>
+                        {% else %}
+                        <span class="badge badge-bid">{{ ann.notice_type_name or 'N/A' }}</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ ann.notice_publish_time or 'N/A' }}</td>
+                    <td>
+                        {% if ann.prj_status_name == '正在招标' %}
+                        <span class="badge badge-status">正在招标</span>
+                        {% elif ann.prj_status_name == '已经截止' %}
+                        <span class="badge badge-ended">已截止</span>
+                        {% else %}
+                        {{ ann.prj_status_name or 'N/A' }}
+                        {% endif %}
+                    </td>
+                    <td>
+                        <a href="/detail/{{ ann.notice_id }}" class="btn" style="padding:4px 10px;font-size:12px">查看详情</a>
+                        <button class="btn fav-btn" data-id="{{ ann.notice_id }}" style="padding:4px 8px;font-size:14px;border:none;background:none;cursor:pointer" title="收藏">☆</button>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        {% if total_pages > 1 %}
+        <div class="pagination">
+            {% if page > 1 %}
+            <a href="?page={{ page-1 }}{% if tech_only %}&tech_only=1{% endif %}{% if keyword %}&keyword={{ keyword }}{% endif %}">上一页</a>
+            {% endif %}
+            
+            {% for p in range(1, total_pages + 1) %}
+                {% if p == page %}
+                <span class="current">{{ p }}</span>
+                {% elif p <= 3 or p > total_pages - 3 or (p >= page - 2 and p <= page + 2) %}
+                <a href="?page={{ p }}{% if tech_only %}&tech_only=1{% endif %}{% if keyword %}&keyword={{ keyword }}{% endif %}">{{ p }}</a>
+                {% elif p == 4 or p == total_pages - 3 %}
+                <span>...</span>
+                {% endif %}
+            {% endfor %}
+            
+            {% if page < total_pages %}
+            <a href="?page={{ page+1 }}{% if tech_only %}&tech_only=1{% endif %}{% if keyword %}&keyword={{ keyword }}{% endif %}">下一页</a>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        {% else %}
+        <div class="empty">
+            <p>📭 暂无公告数据</p>
+            <p style="margin-top:8px;font-size:12px">请先运行爬虫获取数据：<code>python main.py --pages 3</code></p>
+        </div>
+        {% endif %}
+    </div>
+
+    <script>
+        // === 收藏功能 ===
+        document.querySelectorAll('.fav-btn').forEach(btn => {
+            const nid = btn.dataset.id;
+            // 初始检查收藏状态
+            fetch('/api/favorite/' + nid)
+                .then(r => r.json())
+                .then(d => { if (d.favorited) btn.textContent = '⭐'; });
+            
+            btn.addEventListener('click', () => {
+                fetch('/api/favorite/' + nid, {method:'POST'})
+                    .then(r => r.json())
+                    .then(d => {
+                        btn.textContent = d.favorited ? '⭐' : '☆';
+                    });
+            });
+        });
+
+        function doSearch() {
+            const q = document.getElementById('searchInput').value.trim();
+            if (q) {
+                window.location.href = '/search?q=' + encodeURIComponent(q);
+            } else {
+                window.location.href = '/';
+            }
+        }
+        document.getElementById('searchInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') doSearch();
+        });
+
+        // === 爬虫状态轮询 ===
+        let statusTimer = null;
+        function updateCrawlerStatus() {
+            fetch('/api/crawler/status')
+                .then(r => r.json())
+                .then(s => {
+                    const el = document.getElementById('crawlerStatus');
+                    const txt = document.getElementById('crawlerStatusText');
+                    const log = document.getElementById('crawlerLog');
+                    const btnStart = document.getElementById('btnCrawlStart');
+                    const btnStop = document.getElementById('btnCrawlStop');
+
+                    if (s.running) {
+                        el.className = 'crawler-status running';
+                        txt.textContent = '🕷️ 爬虫运行中';
+                        btnStart.style.display = 'none';
+                        btnStop.style.display = 'inline-block';
+                    } else {
+                        el.className = 'crawler-status idle';
+                        txt.textContent = s.last_run ? '⏸ 上次: ' + s.last_run.slice(11,19) : '⏸ 空闲';
+                        btnStart.style.display = 'inline-block';
+                        btnStop.style.display = 'none';
+                    }
+                    if (s.progress) {
+                        txt.textContent += ' - ' + s.progress;
+                    }
+                    if (s.log_tail && s.log_tail.length > 0) {
+                        log.textContent = s.log_tail[s.log_tail.length-1];
+                    }
+                    if (s.last_result) {
+                        log.textContent += ' | 上次结果: ' + s.last_result;
+                    }
+                })
+                .catch(() => {
+                    document.getElementById('crawlerStatus').className = 'crawler-status idle';
+                    document.getElementById('crawlerStatusText').textContent = '⏸ 状态未知';
+                });
+        }
+        updateCrawlerStatus();
+        statusTimer = setInterval(updateCrawlerStatus, 8000);  // 每8秒刷新状态
+
+        // === 手动触发 ===
+        function showCrawlModal() {
+            document.getElementById('crawlModal').classList.add('show');
+        }
+        function hideCrawlModal() {
+            document.getElementById('crawlModal').classList.remove('show');
+        }
+        function startCrawler() {
+            const pages = parseInt(document.getElementById('crawlPages').value) || 5;
+            hideCrawlModal();
+            document.getElementById('crawlerStatusText').textContent = '正在启动...';
+            fetch('/api/crawler/start', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({pages: pages})
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (data.ok) {
+                    updateCrawlerStatus();
+                } else {
+                    alert('启动失败: ' + data.message);
+                }
+            })
+            .catch(e => alert('请求失败: ' + e));
+        }
+        function stopCrawler() {
+            if (!confirm('确定要停止爬虫吗？')) return;
+            fetch('/api/crawler/stop', {method: 'POST'})
+            .then(r => r.json())
+            .then(data => {
+                updateCrawlerStatus();
+                if (!data.ok) alert(data.message);
+            });
+        }
+    </script>
+</body>
+</html>

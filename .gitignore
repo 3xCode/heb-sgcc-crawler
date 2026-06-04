@@ -1,0 +1,39 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+*.egg
+
+# 虚拟环境
+venv/
+.venv/
+env/
+
+# IDE
+.vscode/
+.idea/
+
+# 运行时数据
+data/*.pid
+data/crawler_status.json
+data/monitor_state.json
+data/quick_scan_status.json
+*.log
+
+# 下载的大量附件（不推送）
+data/files/
+data/extracted/
+data/sgcc_bids.db
+
+# 系统文件
+.DS_Store
+Thumbs.db
+
+# 临时文件
+/tmp/
+*.tmp
+*.swp
+*.swo
+*~

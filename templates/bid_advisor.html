@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>投标顾问 - 智能分包分析</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f5f5f5; color: #333; }
+        .navbar { background: linear-gradient(135deg, #0d904f, #0a6e3a); color: white; padding: 12px 24px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+        .navbar a { color: white; text-decoration: none; font-size: 14px; padding: 6px 12px; border-radius: 4px; }
+        .navbar a:hover { background: rgba(255,255,255,0.15); }
+        .navbar a.active { background: rgba(255,255,255,0.2); font-weight: 600; }
+        .navbar .brand { font-size: 16px; font-weight: 700; }
+
+        .layout { display: flex; max-width: 1600px; margin: 0 auto; min-height: calc(100vh - 52px); }
+        .sidebar { width: 320px; background: white; border-right: 1px solid #e8eaed; overflow-y: auto; padding: 12px 0; flex-shrink: 0; }
+        .sidebar h3 { padding: 8px 16px; font-size: 13px; color: #5f6368; }
+        .sidebar .notice-item { padding: 10px 16px; border-bottom: 1px solid #f1f3f4; cursor: pointer; display: block; text-decoration: none; color: #333; font-size: 13px; transition: background .1s; }
+        .sidebar .notice-item:hover { background: #f8f9fa; }
+        .sidebar .notice-item.active { background: #e8f5e9; border-left: 3px solid #0d904f; }
+        .sidebar .notice-item .code { font-size: 10px; color: #999; }
+        .sidebar .notice-item .org { font-size: 11px; color: #5f6368; }
+        .main { flex: 1; padding: 24px; overflow-y: auto; }
+
+        .empty-state { text-align: center; padding: 80px 20px; }
+        .empty-state .icon { font-size: 64px; margin-bottom: 16px; }
+        .empty-state h2 { color: #333; margin-bottom: 8px; }
+        .empty-state p { color: #999; font-size: 14px; }
+
+        .btn { padding: 8px 20px; border: none; border-radius: 6px; cursor: pointer; font-size: 14px; font-weight: 600; }
+        .btn-primary { background: #0d904f; color: white; }
+        .btn-primary:hover { background: #0a6e3a; }
+        .btn-secondary { background: #e8f0fe; color: #1a73e8; }
+        .btn-warning { background: #fef7e0; color: #e37400; }
+
+        .recommendation-banner { background: linear-gradient(135deg, #e8f5e9, #c8e6c9); border-radius: 12px; padding: 20px 24px; margin-bottom: 20px; }
+        .recommendation-banner h2 { color: #0d904f; margin-bottom: 8px; }
+        .recommendation-banner .summary { color: #333; font-size: 14px; line-height: 1.6; }
+        .top-picks { display: flex; gap: 12px; margin-top: 12px; flex-wrap: wrap; }
+        .top-pick-chip { background: #0d904f; color: white; padding: 6px 16px; border-radius: 20px; font-size: 13px; font-weight: 600; }
+
+        .action-items { margin-top: 12px; }
+        .action-items li { padding: 4px 0; font-size: 13px; }
+        .action-items li:before { content: "✅ "; }
+
+        .package-table { background: white; border-radius: 10px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,.06); margin-bottom: 20px; }
+        .package-table table { width: 100%; border-collapse: collapse; }
+        .package-table th { background: #f8f9fa; padding: 10px 12px; text-align: left; font-size: 11px; color: #5f6368; font-weight: 600; border-bottom: 2px solid #e8eaed; }
+        .package-table td { padding: 8px 12px; font-size: 12px; border-bottom: 1px solid #f1f3f4; }
+
+        .score-bar { display: inline-block; height: 6px; border-radius: 3px; vertical-align: middle; margin-right: 4px; }
+        .score-high { background: #0d904f; }
+        .score-mid { background: #f9ab00; }
+        .score-low { background: #d93025; }
+
+        .rec-badge { padding: 3px 10px; border-radius: 12px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+        .rec-strong { background: #e8f5e9; color: #0d904f; }
+        .rec-recommend { background: #e8f0fe; color: #1a73e8; }
+        .rec-consider { background: #fef7e0; color: #e37400; }
+        .rec-skip { background: #fce8e6; color: #d93025; }
+
+        .loading { text-align: center; padding: 40px; }
+        .spinner { width: 40px; height: 40px; border: 3px solid #e8eaed; border-top-color: #0d904f; border-radius: 50%; animation: spin .8s linear infinite; margin: 0 auto 12px; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .info-bar { display: flex; gap: 20px; flex-wrap: wrap; margin-bottom: 16px; font-size: 13px; color: #5f6368; }
+        .info-bar strong { color: #333; }
+
+        .notice-header { margin-bottom: 16px; }
+        .notice-header h2 { font-size: 18px; color: #333; }
+        .notice-header .meta { color: #5f6368; font-size: 12px; margin-top: 4px; }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <span class="brand">🎯 投标顾问 · 智能分包分析</span>
+        <a href="/">📋 公告列表</a>
+        <a href="/?tech_only=1">🔬 科技创新</a>
+        <a href="/bid-advisor" class="active">🎯 投标顾问</a>
+        <a href="/crawler-logs">📜 爬虫日志</a>
+    </nav>
+
+    <div class="layout">
+        <!-- 侧边栏: 公告列表 -->
+        <div class="sidebar">
+            <div style="padding:8px 12px">
+                <input type="text" id="sidebarSearch" placeholder="🔍 搜索项目..." 
+                       style="width:100%;padding:8px 10px;border:1px solid #dadce0;border-radius:6px;font-size:12px"
+                       onkeydown="if(event.key==='Enter'){var q=document.getElementById('sidebarSearch').value;location.href='/bid-advisor?search='+encodeURIComponent(q)}">
+            </div>
+            <h3>📋 所有项目 ({{ notices|length }})</h3>
+            {% for n in notices %}
+            <a href="/bid-advisor/{{ n.notice_id }}" class="notice-item {{ 'active' if selected_notice_id == n.notice_id else '' }}">
+                <div>{{ n.title[:50] }}{% if n.title|length > 50 %}...{% endif %}</div>
+                <div class="code">{{ n.code or '' }}</div>
+                <div class="org">{{ n.bid_org or '' }}</div>
+            </a>
+            {% endfor %}
+            {% if not notices %}
+            <div style="padding:16px;color:#999;font-size:13px">暂无科技项目。等待爬虫采集后自动分析。</div>
+            {% endif %}
+        </div>
+
+        <!-- 主内容区 -->
+        <div class="main">
+            {% if not selected_notice_id %}
+            <!-- 空状态 -->
+            <div class="empty-state">
+                <div class="icon">🎯</div>
+                <h2>投标顾问 · 智能分包推荐</h2>
+                <p>点击左侧项目，AI将自动提取所有分包、逐包评估并给出投标建议</p>
+                <p style="font-size:12px;color:#999;margin-top:8px">
+                    💡 分析流水线: 提取分包 → 逐包评分 → 综合推荐<br>
+                    评分维度: 技术匹配 · 竞争可行性 · 利润预估 · 资质门槛 · 紧急程度
+                </p>
+            </div>
+
+            {% elif not analysis_result %}
+            <!-- 自动触发异步分析 -->
+            <div id="analysisContainer">
+                <div class="loading" id="loadingBox">
+                    <div class="spinner"></div>
+                    <p>🔍 AI正在深度分析中...</p>
+                    <p style="font-size:12px;color:#999">提取分包 → 逐包评分 → 生成推荐<br>预计10-30秒</p>
+                </div>
+            </div>
+            <script>
+                (async function() {
+                    try {
+                        var resp = await fetch('/api/bid-advisor/analyze/{{ selected_notice_id }}', {method:'POST'});
+                        var data = await resp.json();
+                        if (data.error) {
+                            document.getElementById('analysisContainer').innerHTML =
+                                '<div class=\"empty-state\" style=\"padding:40px\"><p style=\"color:#d93025\">❌ ' + data.error + '</p></div>';
+                            return;
+                        }
+                        // 用结果重新渲染（简单方式：刷新页面，服务器下次会从DB读取）
+                        location.reload();
+                    } catch(e) {
+                        document.getElementById('loadingBox').innerHTML =
+                            '<p style=\"color:#d93025\">分析请求失败: ' + e.message + '</p>' +
+                            '<p><button class=\"btn btn-primary\" onclick=\"location.reload()\">🔄 重试</button></p>';
+                    }
+                })();
+            </script>
+
+            {% else %}
+            <!-- 分析结果 -->
+            {% set recs = analysis_result.recommendations or {} %}
+            {% set packages = analysis_result.packages or [] %}
+
+            <!-- 项目信息 -->
+            <div class="notice-header">
+                <h2>{{ notice_info.title or '公告详情' }}</h2>
+                <div class="meta">
+                    {{ notice_info.code or '' }} | 招标人: {{ notice_info.bid_org or 'N/A' }} |
+                    {% if notice_info.source_url %}
+                    <a href="{{ notice_info.source_url }}" target="_blank" style="color:#1a73e8">🔗 原始页面</a>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- 综合推荐横幅 -->
+            {% if recs.summary %}
+            <div class="recommendation-banner">
+                <h2>📊 投标策略建议</h2>
+                <div class="summary">{{ recs.summary }}</div>
+                {% if recs.top_picks %}
+                <div class="top-picks">
+                    <span style="font-size:13px;font-weight:600">🏆 推荐投:</span>
+                    {% for p in recs.top_picks %}
+                    <span class="top-pick-chip">包{{ p }}</span>
+                    {% endfor %}
+                </div>
+                {% endif %}
+                {% if recs.top_picks_reason %}
+                <div style="margin-top:8px;font-size:13px;color:#555">💡 {{ recs.top_picks_reason }}</div>
+                {% endif %}
+                {% if recs.skip_picks %}
+                <div style="margin-top:8px">
+                    <span style="font-size:13px;font-weight:600;color:#d93025">🚫 建议放弃:</span>
+                    {% for p in recs.skip_picks %}
+                    <span style="background:#fce8e6;color:#d93025;padding:3px 12px;border-radius:14px;font-size:12px;margin:2px;display:inline-block">包{{ p }}</span>
+                    {% endfor %}
+                    {% if recs.skip_reason %}<span style="font-size:12px;color:#999;margin-left:6px">{{ recs.skip_reason }}</span>{% endif %}
+                </div>
+                {% endif %}
+                {% if recs.tech_opportunity_level %}
+                <div style="margin-top:4px;font-size:12px;color:#5f6368">
+                    科技机会等级:
+                    {% set lvl = recs.tech_opportunity_level %}
+                    <span style="font-weight:700;color:{{ '#0d904f' if lvl == '高' else '#e37400' if lvl == '中' else '#d93025' if lvl == '低' else '#999' }}">{{ lvl }}</span>
+                </div>
+                {% endif %}
+                {% if recs.action_items %}
+                <ul class="action-items" style="margin-top:12px">
+                    <strong>行动清单:</strong>
+                    {% for item in recs.action_items %}
+                    <li>{{ item }}</li>
+                    {% endfor %}
+                </ul>
+                {% endif %}
+                {% if recs.bid_strategy %}
+                <div style="margin-top:8px;font-size:13px;color:#1a73e8;font-weight:600">📋 {{ recs.bid_strategy }}</div>
+                {% endif %}
+            </div>
+            {% endif %}
+
+            <!-- 分包详情表 -->
+            {% if packages %}
+            <div class="package-table">
+                <h3 style="padding:14px 16px;font-size:14px;border-bottom:1px solid #e8eaed">📦 分包分析详情 ({{ packages|length }} 个包)</h3>
+                <div style="overflow-x:auto">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>包号</th>
+                            <th>包名称</th>
+                            <th>类型</th>
+                            <th>预算</th>
+                            <th>综合评分</th>
+                            <th>技术</th>
+                            <th>竞争</th>
+                            <th>利润</th>
+                            <th>资质</th>
+                            <th>推荐</th>
+                            <th>核心理由</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for pkg in packages %}
+                        {% set score = pkg.overall_score|int if pkg.overall_score else 0 %}
+                        <tr>
+                            <td><strong>{{ pkg.package_no or '?' }}</strong></td>
+                            <td>{{ pkg.package_name or '-' }}</td>
+                            <td><span style="font-size:11px;background:#f1f3f4;padding:2px 6px;border-radius:8px">{{ pkg.procurement_type or '-' }}</span></td>
+                            <td style="white-space:nowrap">{{ pkg.budget_amount or '-' }}</td>
+                            <td>
+                                <span class="score-bar {{ 'score-high' if score >= 7 else 'score-mid' if score >= 4 else 'score-low' }}" style="width:{{ score * 8 }}px"></span>
+                                <strong>{{ score }}</strong>/10
+                            </td>
+                            <td>{{ pkg.tech_score|int if pkg.tech_score else '-' }}</td>
+                            <td>{{ pkg.competition_score|int if pkg.competition_score else '-' }}</td>
+                            <td>{{ pkg.profit_score|int if pkg.profit_score else '-' }}</td>
+                            <td>{{ pkg.barrier_score|int if pkg.barrier_score else '-' }}</td>
+                            <td>
+                                {% set rec = pkg.recommendation or '可考虑' %}
+                                <span class="rec-badge {{ 'rec-strong' if '强烈' in rec else 'rec-recommend' if '推荐' in rec else 'rec-consider' if '考虑' in rec else 'rec-skip' }}">{{ rec }}</span>
+                            </td>
+                            <td style="font-size:11px;max-width:200px">{{ pkg.reason or '-' }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                </div>
+            </div>
+            {% else %}
+            <div class="empty-state" style="padding:40px">
+                <p>📦 未提取到分包信息</p>
+                <p style="font-size:12px;color:#999">该公告可能没有明确的标包划分，或附件内容不完整。</p>
+            </div>
+            {% endif %}
+
+            <!-- 各分包详细分析 -->
+            {% for pkg in packages %}
+            {% if pkg.tech_keywords or pkg.risk_factors or pkg.preparation_checklist %}
+            <div style="background:white;border-radius:10px;padding:16px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.06)">
+                <strong style="color:#0d904f">📦 包{{ pkg.package_no }}: {{ pkg.package_name }}</strong>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px;font-size:12px">
+                    {% if pkg.tech_keywords %}
+                    <div>
+                        <span style="color:#5f6368">🔑 技术关键词:</span>
+                        {% for kw in pkg.tech_keywords %}<span style="background:#e8f0fe;padding:2px 8px;border-radius:10px;margin:2px;display:inline-block">{{ kw }}</span>{% endfor %}
+                    </div>
+                    {% endif %}
+                    {% if pkg.qualification_summary %}
+                    <div><span style="color:#5f6368">📋 资质要求:</span> {{ pkg.qualification_summary }}</div>
+                    {% endif %}
+                    {% if pkg.suggested_bid_price %}
+                    <div><span style="color:#5f6368">💰 报价策略:</span> {{ pkg.suggested_bid_price }}</div>
+                    {% endif %}
+                    {% if pkg.risk_factors %}
+                    <div>
+                        <span style="color:#d93025">⚠️ 风险:</span>
+                        {% for r in pkg.risk_factors %}<span style="background:#fce8e6;padding:2px 8px;border-radius:10px;margin:2px;display:inline-block">{{ r }}</span>{% endfor %}
+                    </div>
+                    {% endif %}
+                    {% if pkg.preparation_checklist %}
+                    <div>
+                        <span style="color:#0d904f">✅ 准备事项:</span>
+                        {% for c in pkg.preparation_checklist %}<span style="background:#e8f5e9;padding:2px 8px;border-radius:10px;margin:2px;display:inline-block">{{ c }}</span>{% endfor %}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+            {% endfor %}
+
+            {% endif %}
+        </div>
+    </div>
+</body>
+</html>

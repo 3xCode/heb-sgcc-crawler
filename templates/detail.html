@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ ann.title or ann.purprj_name }} - 公告详情</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif; background: #f0f2f5; color: #333; }
+        
+        .navbar { background: linear-gradient(135deg, #1a73e8, #1557b0); color: white; padding: 0 24px; display: flex; align-items: center; height: 56px; box-shadow: 0 2px 8px rgba(0,0,0,.15); gap: 16px; }
+        .navbar a { color: rgba(255,255,255,.85); text-decoration: none; font-size: 14px; }
+        .navbar a:hover { color: white; }
+        .navbar .sep { color: rgba(255,255,255,.5); }
+        .navbar .title { color: white; font-size: 14px; max-width: 500px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        
+        .container { max-width: 1300px; margin: 20px auto; padding: 0 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        @media (max-width: 900px) { .container { grid-template-columns: 1fr; } }
+        
+        .card { background: white; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,.08); overflow: hidden; }
+        .card-header { padding: 14px 20px; border-bottom: 1px solid #e8eaed; font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 8px; background: #fafbfc; }
+        .card-body { padding: 20px; }
+        
+        .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px; }
+        .info-grid .label { color: #5f6368; font-size: 12px; }
+        .info-grid .value { font-size: 13px; word-break: break-all; }
+        .info-grid .value strong { color: #c5221f; }
+        
+        .badge { display: inline-block; padding: 2px 10px; border-radius: 10px; font-size: 11px; font-weight: 600; }
+        .badge-tech { background: #e8f5e9; color: #0d904f; }
+        .badge-notech { background: #fce8e6; color: #c5221f; }
+        .badge-bid { background: #e3f2fd; color: #1a73e8; }
+        .badge-change { background: #fff3e0; color: #e65100; }
+        .badge-status { background: #e8f5e9; color: #0d904f; }
+
+        .btn { display: inline-block; padding: 8px 16px; border-radius: 6px; border: none; cursor: pointer; font-size: 13px; font-weight: 500; text-decoration: none; transition: all .2s; }
+        .btn-primary { background: #1a73e8; color: white; }
+        .btn-primary:hover { background: #1557b0; }
+        .btn-outline { background: white; color: #1a73e8; border: 1px solid #1a73e8; }
+        .btn-outline:hover { background: #e8f0fe; }
+        .btn-success { background: #0d904f; color: white; }
+        .btn-sm { padding: 4px 10px; font-size: 12px; }
+        .btn:disabled { opacity: .5; cursor: not-allowed; }
+        
+        .score-bar { display: flex; align-items: center; gap: 10px; margin: 10px 0; }
+        .score-bar .bar-bg { flex: 1; height: 10px; background: #e8eaed; border-radius: 5px; overflow: hidden; }
+        .score-bar .bar-fill { height: 100%; border-radius: 5px; }
+        .score-bar .score-text { font-weight: 700; font-size: 16px; min-width: 50px; text-align: center; }
+        
+        .rec-box { padding: 16px 20px; border-radius: 8px; margin: 12px 0; }
+        .rec-strong { background: linear-gradient(135deg, #e8f5e9, #c8e6c9); border: 1px solid #a5d6a7; }
+        .rec-recommend { background: linear-gradient(135deg, #e3f2fd, #bbdefb); border: 1px solid #90caf9; }
+        .rec-maybe { background: linear-gradient(135deg, #fff8e1, #ffecb3); border: 1px solid #ffe082; }
+        .rec-nope { background: linear-gradient(135deg, #fce8e6, #ffcdd2); border: 1px solid #ef9a9a; }
+        .rec-box h2 { font-size: 17px; margin-bottom: 6px; }
+        
+        .section { margin-top: 16px; }
+        .section h3 { font-size: 14px; color: #1a73e8; margin-bottom: 8px; }
+        .section .content { background: #f8f9fa; border-radius: 6px; padding: 12px 16px; font-size: 13px; line-height: 1.8; white-space: pre-wrap; word-break: break-word; max-height: 300px; overflow-y: auto; }
+        
+        .file-item { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid #f0f0f0; }
+        .file-item:last-child { border: none; }
+        .file-item .icon { font-size: 20px; }
+        .file-item .info { flex: 1; }
+        .file-item .name { font-size: 13px; font-weight: 500; }
+        .file-item .meta { font-size: 11px; color: #999; }
+        .file-item .actions { display: flex; gap: 6px; }
+        
+        .loading { text-align: center; padding: 24px; }
+        .spinner { display: inline-block; width: 24px; height: 24px; border: 3px solid #e8eaed; border-top-color: #1a73e8; border-radius: 50%; animation: spin .8s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .tabs { display: flex; gap: 0; margin-bottom: 16px; border-bottom: 2px solid #e8eaed; }
+        .tabs a { padding: 10px 20px; text-decoration: none; font-size: 14px; color: #5f6368; border-bottom: 2px solid transparent; margin-bottom: -2px; }
+        .tabs a:hover { color: #1a73e8; }
+        .tabs a.active { color: #1a73e8; border-bottom-color: #1a73e8; font-weight: 600; }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <a href="/">📋 公告列表</a>
+        <a href="/bid-helper">🔬 投标助手</a>
+        <a href="/favorites">⭐ 收藏</a>
+        <span class="sep">/</span>
+        <span class="title">{{ ann.title or ann.purprj_name or '公告详情' }}</span>
+        {% if ann.source_url %}
+        <a href="{{ ann.source_url }}" target="_blank" rel="noopener" style="color:#ffd54f;font-size:12px;text-decoration:none;white-space:nowrap" title="打开原始招标页面">🔗 原始页面</a>
+        {% endif %}
+        <button id="favBtn" data-id="{{ ann.notice_id }}" style="margin-left:auto;background:none;border:none;font-size:20px;cursor:pointer;color:white" title="收藏">☆</button>
+    </nav>
+
+    <div class="tabs" style="max-width:1300px;margin:16px auto 0;padding:0 20px">
+        <a href="/detail/{{ ann.notice_id }}" class="active">📄 基本信息</a>
+        <a href="/view-file/{{ ann.notice_id }}">📎 文件内容</a>
+        <a href="/bid-helper">🔬 投标助手</a>
+    </div>
+
+    <div class="container">
+        <div class="card">
+            <div class="card-header">📄 公告基本信息 {% if ann.is_tech_innovation %}<span class="badge badge-tech">🔬 科技创新</span>{% endif %}</div>
+            <div class="card-body">
+                <div class="info-grid">
+                    <div><div class="label">项目名称</div><div class="value"><strong>{{ ann.purprj_name or ann.title or 'N/A' }}</strong></div></div>
+                    <div><div class="label">项目编号</div><div class="value"><code>{{ ann.code or 'N/A' }}</code></div></div>
+                    <div><div class="label">公告类型</div><div class="value">{% if '变更' in (ann.notice_type_name or '') %}<span class="badge badge-change">变更</span>{% else %}<span class="badge badge-bid">{{ ann.notice_type_name or 'N/A' }}</span>{% endif %}</div></div>
+                    <div><div class="label">项目状态</div><div class="value">{% if '招标' in (ann.prj_status_name or '') %}<span class="badge badge-status">正在招标</span>{% else %}{{ ann.prj_status_name or 'N/A' }}{% endif %}</div></div>
+                    <div><div class="label">采购类型</div><div class="value">{{ ann.pur_type_name or 'N/A' }}</div></div>
+                    <div><div class="label">招标人</div><div class="value">{{ ann.bid_org or 'N/A' }}</div></div>
+                    <div><div class="label">来源平台</div><div class="value">{{ ann.site_name or 'N/A' }}</div></div>
+                    {% if ann.source_url %}
+                    <div><div class="label">原始链接</div><div class="value"><a href="{{ ann.source_url }}" target="_blank" rel="noopener" style="color:#1a73e8;word-break:break-all">{{ ann.source_url[:80] }}{% if ann.source_url|length > 80 %}...{% endif %}</a></div></div>
+                    {% endif %}
+                    <div><div class="label">招标代理</div><div class="value">{{ ann.bid_agt or 'N/A' }}</div></div>
+                    <div><div class="label">联系人</div><div class="value">{{ ann.contact or 'N/A' }}</div></div>
+                    <div><div class="label">联系电话</div><div class="value"><strong>{{ ann.tel or 'N/A' }}</strong></div></div>
+                    <div><div class="label">邮箱</div><div class="value">{{ ann.email or 'N/A' }}</div></div>
+                    <div><div class="label">开标时间</div><div class="value"><strong style="color:#c5221f">{{ ann.openbid_time or 'N/A' }}</strong></div></div>
+                    <div><div class="label">开标地点</div><div class="value">{{ ann.openbid_addr or 'N/A' }}</div></div>
+                    <div><div class="label">文件获取截止</div><div class="value"><strong style="color:#c5221f">{{ ann.bidbook_buy_end_time or 'N/A' }}</strong></div></div>
+                    <div><div class="label">发布日期</div><div class="value">{{ ann.notice_publish_time or 'N/A' }}</div></div>
+                </div>
+
+                {% if ann.files %}
+                <div class="section"><h3>📎 附件 ({{ ann.files|length }}个)</h3>
+                {% for f in ann.files %}
+                <div class="file-item">
+                    <span class="icon">{% if '.zip' in f.file_name %}📦{% elif '.docx' in f.file_name %}📄{% elif '.xlsx' in f.file_name %}📊{% elif '.pdf' in f.file_name %}📕{% else %}📎{% endif %}</span>
+                    <div class="info"><div class="name">{{ f.file_name }}</div><div class="meta">{{ f.file_type }} · {{ (f.file_size/1024)|round(0)|int if f.file_size else 0 }}KB</div></div>
+                    <div class="actions">
+                        <a href="/download/{{ ann.notice_id }}" class="btn btn-primary btn-sm">⬇ 下载</a>
+                        <a href="/view-file/{{ ann.notice_id }}" class="btn btn-outline btn-sm">👁 查看</a>
+                    </div>
+                </div>
+                {% endfor %}</div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">🤖 DeepSeek AI 分析</div>
+            <div class="card-body">
+                {% if ann.analysis %}
+                {% set a = ann.analysis %}
+                {% if a.bid_recommendation %}
+                {% set rc = 'rec-maybe' %}
+                {% if '强烈推荐' in a.bid_recommendation %}{% set rc = 'rec-strong' %}{% elif '不推荐' in a.bid_recommendation %}{% set rc = 'rec-nope' %}{% elif '推荐' in a.bid_recommendation %}{% set rc = 'rec-recommend' %}{% endif %}
+                <div class="rec-box {{ rc }}">
+                    <h2>{% if '强烈推荐' in a.bid_recommendation %}🔬{% elif '不推荐' in a.bid_recommendation %}❌{% elif '推荐' in a.bid_recommendation %}✅{% else %}🤔{% endif %} {{ a.bid_recommendation }}</h2>
+                    <p style="font-size:13px;color:#555">{% if a.is_tech_innovation %}<span class="badge badge-tech">🔬 科创</span>{% endif %} 领域: {{ a.tech_field or '未识别' }} | 评分: {{ a.tech_score or 0 }}/10</p>
+                </div>
+                {% endif %}
+                {% if a.tech_score %}
+                <div class="score-bar"><span style="font-size:12px;color:#5f6368">科创评分</span><div class="bar-bg"><div class="bar-fill" style="width:{{ (a.tech_score or 0)*10 }}%;background:linear-gradient(90deg,#ff6b35,#ffa000,#0d904f)"></div></div><span class="score-text">{{ a.tech_score or 0 }}/10</span></div>
+                {% endif %}
+                {% for key,icon,title in [('tech_requirements','🔧','关键技术要求'),('tech_spec','📐','技术规格/参数'),('eligibility_requirements','📋','投标资格要求'),('key_points','⭐','关键注意事项'),('risk_warning','⚠️','风险提示'),('suggested_approach','💡','建议技术方案方向'),('full_analysis','📝','综合分析')] %}
+                {% if a.get(key) %}<div class="section"><h3>{{ icon }} {{ title }}</h3><div class="content">{{ a[key] }}</div></div>{% endif %}
+                {% endfor %}
+                {% if a.analyzed_at %}<p style="font-size:11px;color:#999;margin-top:16px;text-align:right">{{ a.analyzed_at }} | {{ a.model_used or 'DeepSeek' }}</p>{% endif %}
+                {% else %}
+                <p style="color:#5f6368;margin-bottom:16px">尚未进行AI分析</p>
+                <button class="btn btn-primary" onclick="fetch('/api/analyze/{{ ann.notice_id }}',{method:'POST'}).then(()=>location.reload())">🤖 开始DeepSeek分析</button>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <script>
+        const favBtn=document.getElementById('favBtn');
+        const nid=favBtn.dataset.id;
+        fetch('/api/favorite/'+nid).then(r=>r.json()).then(d=>{favBtn.textContent=d.favorited?'⭐':'☆'});
+        favBtn.addEventListener('click',()=>{
+            fetch('/api/favorite/'+nid,{method:'POST'}).then(r=>r.json()).then(d=>{favBtn.textContent=d.favorited?'⭐':'☆'});
+        });
+    </script>
+</body>
+</html>

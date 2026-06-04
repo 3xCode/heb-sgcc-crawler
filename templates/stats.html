@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>数据统计 - 国网招标公告分析系统</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif; background: #f0f2f5; color: #333; }
+        .navbar { background: linear-gradient(135deg, #1a73e8, #1557b0); color: white; padding: 0 24px; display: flex; align-items: center; height: 56px; box-shadow: 0 2px 8px rgba(0,0,0,.15); }
+        .navbar a { color: rgba(255,255,255,.85); text-decoration: none; margin-right: 20px; font-size: 14px; }
+        .navbar a:hover { color: white; }
+        .container { max-width: 1200px; margin: 24px auto; padding: 0 24px; display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+        @media (max-width: 768px) { .container { grid-template-columns: 1fr; } }
+        
+        .card { background: white; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+        .card-header { padding: 16px 20px; border-bottom: 1px solid #e8eaed; font-weight: 600; font-size: 15px; }
+        .card-body { padding: 20px; }
+        
+        .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+        .stat-item { text-align: center; padding: 16px; background: #f8f9fa; border-radius: 8px; }
+        .stat-item .num { font-size: 28px; font-weight: 700; color: #1a73e8; }
+        .stat-item .label { font-size: 12px; color: #5f6368; margin-top: 4px; }
+        
+        table { width: 100%; }
+        th { background: #f8f9fa; padding: 10px 14px; text-align: left; font-size: 13px; color: #5f6368; border-bottom: 2px solid #e8eaed; }
+        td { padding: 10px 14px; font-size: 13px; border-bottom: 1px solid #f0f0f0; }
+        
+        .bar-cell { display: flex; align-items: center; gap: 8px; }
+        .bar { flex: 1; height: 6px; background: #e8eaed; border-radius: 3px; overflow: hidden; }
+        .bar-fill { height: 100%; background: #1a73e8; border-radius: 3px; }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <span style="font-weight:700;font-size:16px">📋</span>
+        <a href="/">公告列表</a>
+        <a href="/?tech_only=1">🔬 科技创新</a>
+        <a href="/stats" style="color:white">📊 统计</a>
+    </nav>
+
+    <div class="container">
+        <div class="card" style="grid-column: 1 / -1">
+            <div class="card-header">📊 总体统计</div>
+            <div class="card-body">
+                <div class="stats-grid">
+                    <div class="stat-item">
+                        <div class="num">{{ general_stats.total }}</div>
+                        <div class="label">公告总数</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="num" style="color:#0d904f">{{ general_stats.tech_innovation }}</div>
+                        <div class="label">科技创新项目</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="num" style="color:#ff6b35">{{ general_stats.downloaded }}</div>
+                        <div class="label">已下载附件</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="num" style="color:#5f6368">{{ general_stats.analyzed }}</div>
+                        <div class="label">已AI分析</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">📂 按公告类型统计</div>
+            <div class="card-body">
+                {% if type_stats %}
+                <table>
+                    <thead><tr><th>类型</th><th>数量</th><th>占比</th></tr></thead>
+                    <tbody>
+                        {% set total = type_stats|sum(attribute='cnt') %}
+                        {% for t in type_stats %}
+                        <tr>
+                            <td>{{ t.notice_type_name or '未分类' }}</td>
+                            <td>{{ t.cnt }}</td>
+                            <td>
+                                <div class="bar-cell">
+                                    <div class="bar"><div class="bar-fill" style="width:{{ (t.cnt/total*100)|round(0) }}%"></div></div>
+                                    <span>{{ (t.cnt/total*100)|round(1) }}%</span>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <p style="color:#999;text-align:center;padding:20px">暂无数据</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">🏢 招标人TOP20</div>
+            <div class="card-body">
+                {% if org_stats %}
+                <table>
+                    <thead><tr><th>招标人</th><th>数量</th></tr></thead>
+                    <tbody>
+                        {% set max_cnt = org_stats[0].cnt if org_stats else 1 %}
+                        {% for o in org_stats %}
+                        <tr>
+                            <td>{{ o.bid_org or '未标注' }}</td>
+                            <td>
+                                <div class="bar-cell">
+                                    <div class="bar"><div class="bar-fill" style="width:{{ (o.cnt/max_cnt*100)|round(0) }}%"></div></div>
+                                    <span>{{ o.cnt }}</span>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <p style="color:#999;text-align:center;padding:20px">暂无数据</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</body>
+</html>

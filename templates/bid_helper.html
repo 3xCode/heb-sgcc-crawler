@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>投标助手 - 科技创新项目</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif; background: #f0f2f5; color: #333; }
+        .navbar { background: linear-gradient(135deg, #1a73e8, #1557b0); color: white; padding: 0 24px; display: flex; align-items: center; height: 56px; gap: 16px; }
+        .navbar a { color: rgba(255,255,255,.85); text-decoration: none; font-size: 14px; }
+        .navbar a:hover { color: white; }
+        .container { max-width: 1200px; margin: 20px auto; padding: 0 20px; }
+        
+        .hero { background: linear-gradient(135deg, #0d904f, #1a73e8); color: white; border-radius: 12px; padding: 32px; margin-bottom: 24px; }
+        .hero h1 { font-size: 24px; margin-bottom: 8px; }
+        .hero p { opacity: .9; font-size: 14px; }
+        .hero .stats { display: flex; gap: 32px; margin-top: 20px; }
+        .hero .stat { text-align: center; }
+        .hero .stat .num { font-size: 32px; font-weight: 700; }
+        .hero .stat .label { font-size: 12px; opacity: .8; }
+
+        .project-card { background: white; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,.08); margin-bottom: 20px; overflow: hidden; }
+        .project-card .header { padding: 16px 20px; background: #fafbfc; border-bottom: 1px solid #e8eaed; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+        .project-card .header h3 { font-size: 16px; flex: 1; }
+        .project-card .body { padding: 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+        @media (max-width: 768px) { .project-card .body { grid-template-columns: 1fr; } }
+        
+        .badge { display: inline-block; padding: 2px 10px; border-radius: 10px; font-size: 11px; font-weight: 600; }
+        .badge-tech { background: #e8f5e9; color: #0d904f; }
+        .badge-score { background: #e3f2fd; color: #1a73e8; }
+        
+        .info-row { display: flex; gap: 4px; font-size: 12px; color: #5f6368; margin-bottom: 4px; }
+        .info-row .label { font-weight: 500; min-width: 60px; }
+        
+        .section { margin-top: 12px; }
+        .section h4 { font-size: 13px; color: #1a73e8; margin-bottom: 6px; }
+        .section .content { background: #f8f9fa; border-radius: 6px; padding: 10px 14px; font-size: 12px; line-height: 1.7; white-space: pre-wrap; max-height: 150px; overflow-y: auto; }
+        
+        .btn { display: inline-block; padding: 6px 14px; border-radius: 4px; text-decoration: none; font-size: 12px; font-weight: 500; transition: .2s; }
+        .btn-primary { background: #1a73e8; color: white; }
+        .btn-primary:hover { background: #1557b0; }
+        .btn-outline { background: white; color: #1a73e8; border: 1px solid #1a73e8; }
+        .btn-outline:hover { background: #e8f0fe; }
+
+        .rec-strong { border-left: 4px solid #0d904f; }
+        .rec-recommend { border-left: 4px solid #1a73e8; }
+        .rec-maybe { border-left: 4px solid #ffa000; }
+
+        .empty-state { text-align: center; padding: 60px; color: #999; }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <a href="/">📋 公告列表</a>
+        <a href="/bid-helper" style="color:white;font-weight:700">🔬 投标助手</a>
+        <a href="/stats">📊 统计</a>
+    </nav>
+
+    <div class="container">
+        <div class="hero">
+            <h1>🔬 科技创新项目投标助手</h1>
+            <p>以下是通过DeepSeek AI识别的科技类招标项目，按推荐程度排序，帮助快速定位可投标的科技创新项目</p>
+            <div class="stats">
+                <div class="stat"><div class="num">{{ stats.tech_innovation }}</div><div class="label">科创项目</div></div>
+                <div class="stat"><div class="num">{{ stats.total }}</div><div class="label">公告总数</div></div>
+                <div class="stat"><div class="num">{{ stats.analyzed }}</div><div class="label">已分析</div></div>
+            </div>
+        </div>
+
+        {% if projects %}
+            {% for p in projects %}
+            <div class="project-card {% if '强烈推荐' in (p.bid_recommendation or '') %}rec-strong{% elif '推荐' in (p.bid_recommendation or '') %}rec-recommend{% else %}rec-maybe{% endif %}">
+                <div class="header">
+                    <h3>
+                        {% if '强烈推荐' in (p.bid_recommendation or '') %}🔬{% elif '推荐' in (p.bid_recommendation or '') %}✅{% else %}🤔{% endif %}
+                        {{ p.title or p.purprj_name or 'N/A' }}
+                    </h3>
+                    <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+                        <span class="badge badge-tech">{{ p.tech_field or '未分类' }}</span>
+                        <span class="badge badge-score">⭐{{ p.tech_score or 0 }}/10</span>
+                        <a href="/detail/{{ p.notice_id }}" class="btn btn-primary">查看详情</a>
+                    </div>
+                </div>
+                <div class="body">
+                    <div>
+                        <div class="info-row"><span class="label">项目编号</span><code>{{ p.code or 'N/A' }}</code></div>
+                        <div class="info-row"><span class="label">招标人</span>{{ p.bid_org or 'N/A' }}</div>
+                        <div class="info-row"><span class="label">开标时间</span><strong style="color:#c5221f">{{ p.openbid_time or 'N/A' }}</strong></div>
+                        <div class="info-row"><span class="label">获取截止</span><strong style="color:#c5221f">{{ p.bidbook_buy_end_time or 'N/A' }}</strong></div>
+                        <div class="info-row"><span class="label">联系人</span>{{ p.contact or '-' }} / {{ p.tel or '-' }}</div>
+                        {% if p.tech_requirements %}<div class="section"><h4>🔧 关键技术要求</h4><div class="content">{{ p.tech_requirements }}</div></div>{% endif %}
+                        {% if p.eligibility_requirements %}<div class="section"><h4>📋 投标资格要求</h4><div class="content">{{ p.eligibility_requirements }}</div></div>{% endif %}
+                    </div>
+                    <div>
+                        {% if p.tech_spec %}<div class="section"><h4>📐 技术规格</h4><div class="content">{{ p.tech_spec }}</div></div>{% endif %}
+                        {% if p.suggested_approach %}<div class="section"><h4>💡 建议方案方向</h4><div class="content">{{ p.suggested_approach }}</div></div>{% endif %}
+                        {% if p.key_points %}<div class="section"><h4>⭐ 注意事项</h4><div class="content">{{ p.key_points }}</div></div>{% endif %}
+                        {% if p.risk_warning %}<div class="section"><h4>⚠️ 风险提示</h4><div class="content">{{ p.risk_warning }}</div></div>{% endif %}
+                        <div style="margin-top:12px">
+                            <a href="/detail/{{ p.notice_id }}" class="btn btn-primary">📄 查看完整详情</a>
+                            <a href="/view-file/{{ p.notice_id }}" class="btn btn-outline">📎 查看文件内容</a>
+                            <a href="/download/{{ p.notice_id }}" class="btn btn-outline">⬇ 下载附件</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+        <div class="card" style="background:white;border-radius:10px;padding:40px">
+            <div class="empty-state">
+                <p style="font-size:48px">🔍</p>
+                <p>暂未发现科技创新项目</p>
+                <p style="font-size:12px;margin-top:8px;color:#999">请先运行爬虫获取更多数据，然后运行AI分析</p>
+                <p style="margin-top:16px">
+                    <code>python main.py --pages 10</code> &nbsp;
+                    <code>python main.py --analyze-all</code>
+                </p>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</body>
+</html>

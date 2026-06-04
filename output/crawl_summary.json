@@ -1,0 +1,150 @@
+{
+  "total_announcements": 20,
+  "success": 20,
+  "failed": 0,
+  "skipped": 0,
+  "downloaded_files": 20,
+  "files": [
+    {
+      "title": "明星电力2026年5月第一批物资类公开招标采购变更公告1",
+      "code": "MXDL202605WZ",
+      "file_path": "/media/dell-3/sunyang/heb/data/files/MXDL202605WZ_明星电力2026年5月第一批物资类公开招标采购变更公告1/招标公告.zip",
+      "filename": "招标公告.zip",
+      "download_time": "2026-05-27T11:42:34.259581"
+    },
+    {
+      "title": "国网山东电力电科院2026年原集体企业第二次物资授权公开招标采购",
+      "code": "CY0626S7W02",
+      "file_path": "/media/dell-3/sunyang/heb/data/files/CY0626S7W02_国网山东电力电科院2026年原集体企业第二次物资授权公开招标采购/招标公告.zip",
+      "filename": "招标公告.zip",
+      "download_time": "2026-05-27T11:42:41.055627"
+    },
+    {
+      "title": "国网山东电力电科院2026年原集体企业第五次服务授权公开招标采购",
+      "code": "CY0626S7F05",
+      "file_path": "/media/dell-3/sunyang/heb/data/files/CY0626S7F05_国网山东电力电科院2026年原集体企业第五次服务授权公开招标采购/招标公告.zip",
+      "filename": "招标公告.zip",
+      "download_time": "2026-05-27T11:42:47.763918"
+    },
+    {
+      "title": "国网山东电力电科院2026年原集体企业第三次物资一事一授权公开招标采购",
+      "code": "CY0626S7W03",
+      "file_path": "/media/dell-3/sunyang/heb/data/files/CY0626S7W03_国网山东电力电科院2026年原集体企业第三次物资一事一授权公开招标采购/招标公告.zip",
+      "filename": "招标公告.zip",
+      "download_time": "2026-05-27T11:42:54.461595"
+    },
+    {
+      "title": "国网信通产业集团2026年产业单位第七次服务类公开招标采购变更公告1",
+      "code": "CY8526JZF07",
+      "file_path": "/media/dell-3/sunyang/heb/data/files/CY8526JZF07_国网信通产业集团2026年产业单位第七次服务类公开招标采购变更公告1/招标公告.zip",
+      "filename": "招标公告.zip",
+      "download_time": "2026-05-27T11:43:02.411363"
+    },
+    {
+      "title": "国网湖北电力孝感供电公司2026年原集体企业第二次服务授权框架协议公开招标采购",
+      "code": "CY1526SK0AK2",
+      "file_path": "/media/dell-3/sunyang/heb/data/files/CY1526SK0AK2_国网湖北电力孝感供电公司2026年原集体企业第二次服务授权框架协议公开招标采购/招标公告.zip",
+      "filename": "招标公告.zip",
+      "download_time": "2026-05-27T11:43:09.514043"
+    },
+    {
+      "title": "国网湖北电力孝感供电公司2026年原集体企业第二次服务授权批次公开招标采购",
+      "code": "CY1526SK0A02",
+      "file_path": "/media/dell-3/sunyang/heb/data/files/CY1526SK0A02_国网湖北电力孝感供电公司2026年原集体企业第二次服务授权批次公开招标采购/招标公告.zip",
+      "filename": "招标公告.zip",
+      "download_time": "2026-05-27T11:43:16.511962"
+    },
+    {
+      "title": "国网湖北电力送变电公司2026年原集体企业第一次服务授权批次公开招标采购",
+      "code": "CY1526SZDA01",
+      "file_path": "/media/dell-3/sunyang/heb/data/files/CY1526SZDA01_国网湖北电力送变电公司2026年原集体企业第一次服务授权批次公开招标采购/招标公告.zip",
+      "filename": "招标公告.zip",
+      "download_time": "2026-05-27T11:43:23.605407"
+    },
+    {
+      "title": "国网湖北电力送变电公司2026年子公司第三次服务授权框架协议公开招标采购",
+      "code": "CY1526SBDAK3",
+      "file_path": "/media/dell-3/sunyang/heb/data/files/CY1526SBDAK3_国网湖北电力送变电公司2026年子公司第三次服务授权框架协议公开招标采购/招标公告.zip",
+      "filename": "招标公告.zip",
+      "download_time": "2026-05-27T11:43:30.680427"
+    },
+    {
+      "title": "国网湖北电力送变电公司2026年子公司第四次服务授权批次公开招标采购",
+      "code": "CY1526SBDA04",
+      "file_path": "/media/dell-3/sunyang/heb/data/files/CY1526SBDA04_国网湖北电力送变电公司2026年子公司第四次服务授权批次公开招标采购/招标公告.zip",
+      "filename": "招标公告.zip",
+      "download_time": "2026-05-27T11:43:37.740547"
+    },
+    {
+      "title": "国网福建电力2026年子公司、战新产业、原集体企业第一次物资公开招标",
+      "code": "CY1326J001",
+      "file_path": "/media/dell-3/sunyang/heb/data/files/CY1326J001_国网福建电力2026年子公司、战新产业、原集体企业第一次物资公开招标/招标公告.zip",
+      "filename": "招标公告.zip",
+      "download_time": "2026-05-27T11:43:44.781936"
+    },
+    {
+      "title": "国网湖北电力华中科技公司2026年子公司、战新产业、原集体企业第四次服务授权框架公开招标采购",
+      "code": "CY1526SHKAK4",
+      "file_path": "/media/dell-3/sunyang/heb/data/files/CY1526SHKAK4_国网湖北电力华中科技公司2026年子公司、战新产业、原集体企业第四次服务授权框架公开招标采购/招标公告.zip",
+      "filename": "招标公告.zip",
+      "download_time": "2026-05-27T11:43:51.911008"
+    },
+    {
+      "title": "国网湖北电力华中科技公司2026年子公司、战新产业、原集体企业第四次服务授权批次公开招标采购",
+      "code": "CY1526SHKA04",
+      "file_path": "/media/dell-3/sunyang/heb/data/files/CY1526SHKA04_国网湖北电力华中科技公司2026年子公司、战新产业、原集体企业第四次服务授权批次公开招标采购/招标公告.zip",
+      "filename": "招标公告.zip",
+      "download_time": "2026-05-27T11:43:59.034794"
+    },
+    {
+      "title": "江苏泰州2026年原集体企业第六次服务授权公开招标采购变更公告1",
+      "code": "CY1026SHA06",
+      "file_path": "/media/dell-3/sunyang/heb/data/files/CY1026SHA06_江苏泰州2026年原集体企业第六次服务授权公开招标采购变更公告1/招标公告.zip",
+      "filename": "招标公告.zip",
+      "download_time": "2026-05-27T11:44:05.858631"
+    },
+    {
+      "title": "国网吉林电力电力科学研究院2026年原集体企业新增第一次物资授权公开招标采购变更公告1",
+      "code": "CY2326SDK009",
+      "file_path": "/media/dell-3/sunyang/heb/data/files/CY2326SDK009_国网吉林电力电力科学研究院2026年原集体企业新增第一次物资授权公开招标采购变更公告1/招标公告.zip",
+      "filename": "招标公告.zip",
+      "download_time": "2026-05-27T11:44:12.584005"
+    },
+    {
+      "title": "国网浙江综合能源服务有限公司2026年第十批招标采购项目",
+      "code": "NYZB26010",
+      "file_path": "/media/dell-3/sunyang/heb/data/files/NYZB26010_国网浙江综合能源服务有限公司2026年第十批招标采购项目/招标公告.zip",
+      "filename": "招标公告.zip",
+      "download_time": "2026-05-27T11:44:19.618102"
+    },
+    {
+      "title": "国网山东电力鲁软科技公司智慧能源分公司2026年战新产业第四十九次物资授权框架公开招标采购",
+      "code": "CY0626SWWK49F",
+      "file_path": "/media/dell-3/sunyang/heb/data/files/CY0626SWWK49F_国网山东电力鲁软科技公司智慧能源分公司2026年战新产业第四十九次物资授权框架公开招标采购/招标公告.zip",
+      "filename": "招标公告.zip",
+      "download_time": "2026-05-27T11:44:26.597203"
+    },
+    {
+      "title": "国网山东电力鲁软科技公司智慧能源分公司2026年战新产业第四十六次物资授权框架公开招标采购",
+      "code": "CY0626SWWK46F",
+      "file_path": "/media/dell-3/sunyang/heb/data/files/CY0626SWWK46F_国网山东电力鲁软科技公司智慧能源分公司2026年战新产业第四十六次物资授权框架公开招标采购/招标公告.zip",
+      "filename": "招标公告.zip",
+      "download_time": "2026-05-27T11:44:33.579734"
+    },
+    {
+      "title": "国网山东电力鲁软科技公司智慧能源分公司2026年战新产业第四十七次物资授权批次公开招标采购",
+      "code": "CY0626SWWP47F",
+      "file_path": "/media/dell-3/sunyang/heb/data/files/CY0626SWWP47F_国网山东电力鲁软科技公司智慧能源分公司2026年战新产业第四十七次物资授权批次公开招标采购/招标公告.zip",
+      "filename": "招标公告.zip",
+      "download_time": "2026-05-27T11:44:40.566739"
+    },
+    {
+      "title": "国网山东电力鲁软科技公司智慧能源分公司2026年战新产业第四十八次服务授权批次公开招标采购",
+      "code": "CY0626SFWP48F",
+      "file_path": "/media/dell-3/sunyang/heb/data/files/CY0626SFWP48F_国网山东电力鲁软科技公司智慧能源分公司2026年战新产业第四十八次服务授权批次公开招标采购/招标公告.zip",
+      "filename": "招标公告.zip",
+      "download_time": "2026-05-27T11:44:47.567011"
+    }
+  ],
+  "finish_time": "2026-05-27T11:44:49.569956"
+}

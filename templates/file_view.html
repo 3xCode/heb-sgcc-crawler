@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>文件预览 - {{ notice.title }}</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif; background: #f0f2f5; color: #333; }
+        .navbar { background: linear-gradient(135deg, #1a73e8, #1557b0); color: white; padding: 0 24px; display: flex; align-items: center; height: 56px; gap: 14px; }
+        .navbar a { color: rgba(255,255,255,.85); text-decoration: none; font-size: 13px; }
+        .navbar a:hover { color: white; }
+        .container { max-width: 1300px; margin: 20px auto; padding: 0 20px; }
+        
+        .top-tabs { display: flex; border-bottom: 2px solid #e8eaed; margin-bottom: 16px; }
+        .top-tabs a { padding: 10px 20px; text-decoration: none; font-size: 14px; color: #5f6368; border-bottom: 2px solid transparent; margin-bottom: -2px; transition: .2s; }
+        .top-tabs a:hover { color: #1a73e8; }
+        .top-tabs a.active { color: #1a73e8; border-bottom-color: #1a73e8; font-weight: 600; }
+
+        /* 文件标签页 */
+        .file-tabs { display: flex; gap: 4px; margin-bottom: 16px; flex-wrap: wrap; border-bottom: 1px solid #e8eaed; padding-bottom: 8px; }
+        .file-tab { padding: 8px 16px; border-radius: 6px 6px 0 0; cursor: pointer; font-size: 13px; border: 1px solid transparent; background: transparent; color: #5f6368; transition: .2s; white-space: nowrap; }
+        .file-tab:hover { background: #f1f3f4; color: #333; }
+        .file-tab.active { background: white; color: #1a73e8; border-color: #e8eaed; border-bottom-color: white; font-weight: 600; margin-bottom: -1px; }
+        .file-tab .icon { margin-right: 4px; }
+
+        /* 内容区 */
+        .preview-pane { background: white; border-radius: 0 8px 8px 8px; box-shadow: 0 1px 3px rgba(0,0,0,.08); min-height: 300px; }
+        .preview-body { padding: 24px; }
+        .preview-body table { margin: 8px 0; }
+        .preview-body h2, .preview-body h3, .preview-body h4 { margin-top: 16px; }
+        .preview-body p { line-height: 1.9; }
+
+        .empty-state { text-align: center; padding: 80px 20px; color: #999; }
+        .empty-state .icon { font-size: 48px; }
+        
+        .btn { display: inline-block; padding: 8px 16px; border-radius: 6px; border: none; cursor: pointer; font-size: 13px; font-weight: 500; text-decoration: none; }
+        .btn-primary { background: #1a73e8; color: white; }
+        .btn-primary:hover { background: #1557b0; }
+        .btn-outline { background: white; color: #1a73e8; border: 1px solid #1a73e8; }
+        
+        .actions-bar { display: flex; gap: 10px; margin-bottom: 12px; align-items: center; flex-wrap: wrap; }
+        .search-box { padding: 6px 12px; border: 1px solid #dadce0; border-radius: 4px; width: 200px; font-size: 13px; }
+
+        /* 分析面板 */
+        .analysis-panel { background: white; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,.08); margin-bottom: 16px; overflow: hidden; }
+        .analysis-panel .head { padding: 14px 20px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid #e8eaed; }
+        .analysis-panel .head.tech { background: linear-gradient(135deg, #e8f5e9, #c8e6c9); }
+        .analysis-panel .head.notech { background: #fafbfc; }
+        .analysis-panel .head h3 { font-size: 15px; flex: 1; }
+        .analysis-panel .body { padding: 16px 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        @media (max-width: 768px) { .analysis-panel .body { grid-template-columns: 1fr; } }
+        .analysis-item { font-size: 13px; }
+        .analysis-item .label { font-size: 11px; color: #5f6368; font-weight: 600; margin-bottom: 4px; text-transform: uppercase; }
+        .analysis-item .value { line-height: 1.7; color: #333; white-space: pre-wrap; }
+        .analysis-item .value.empty { color: #999; font-style: italic; }
+        .score-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 3px; }
+        .score-dot.on { background: #0d904f; }
+        .score-dot.off { background: #e0e0e0; }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <a href="/">📋 公告列表</a>
+        <a href="/bid-helper">🔬 投标助手</a>
+        <span style="color:rgba(255,255,255,.5)">/</span>
+        <a href="/detail/{{ notice_id }}">{{ notice.title[:40] if notice.title|length > 40 else notice.title }}...</a>
+        <span style="color:rgba(255,255,255,.5)">/</span>
+        <span style="color:white;font-size:13px">📎 文件预览</span>
+    </nav>
+
+    <div class="container">
+        <div class="top-tabs">
+            <a href="/detail/{{ notice_id }}">📄 基本信息</a>
+            <a href="/view-file/{{ notice_id }}" class="active">📎 文件预览</a>
+            <a href="/bid-helper">🔬 投标助手</a>
+        </div>
+
+        <div class="actions-bar">
+            <a href="/download/{{ notice_id }}" class="btn btn-primary">⬇ 下载原始附件</a>
+            <input type="text" class="search-box" id="searchBox" placeholder="在文件中搜索..." oninput="searchInContent()">
+            <span style="font-size:12px;color:#999">{{ files|length }} 个文件</span>
+            {% if not analysis %}
+            <button class="btn btn-outline" onclick="fetch('/api/analyze/{{ notice_id }}',{method:'POST'}).then(()=>location.reload())" style="font-size:12px">🤖 AI分析</button>
+            {% endif %}
+        </div>
+
+        <!-- DeepSeek分析结果 -->
+        {% if analysis %}
+        <div class="analysis-panel">
+            <div class="head {{ 'tech' if analysis.is_tech_innovation else 'notech' }}">
+                <span style="font-size:20px">{% if analysis.is_tech_innovation %}🔬{% else %}📋{% endif %}</span>
+                <h3>
+                    {% if analysis.is_tech_innovation %}
+                    科技创新项目 · {{ analysis.tech_field or '未分类' }}
+                    {% else %}
+                    非科技创新项目
+                    {% endif %}
+                </h3>
+                <span style="font-size:13px;color:#5f6368">
+                    评分: {% for i in range(10) %}<span class="score-dot {{ 'on' if i < (analysis.tech_score or 0) else 'off' }}"></span>{% endfor %}
+                    {{ analysis.tech_score or 0 }}/10
+                </span>
+                {% if analysis.bid_recommendation %}
+                <span style="padding:4px 12px;border-radius:12px;font-size:12px;font-weight:700;
+                    {% if '强烈推荐' in analysis.bid_recommendation %}background:#e8f5e9;color:#0d904f
+                    {% elif '不推荐' in analysis.bid_recommendation %}background:#fce8e6;color:#c5221f
+                    {% elif '推荐' in analysis.bid_recommendation %}background:#e3f2fd;color:#1a73e8
+                    {% else %}background:#fff8e1;color:#e65100{% endif %}">
+                    {{ analysis.bid_recommendation }}
+                </span>
+                {% endif %}
+            </div>
+            <div class="body">
+                {% if analysis.tech_requirements %}
+                <div class="analysis-item">
+                    <div class="label">🔧 关键技术要求</div>
+                    <div class="value">{{ analysis.tech_requirements }}</div>
+                </div>
+                {% endif %}
+                {% if analysis.tech_spec %}
+                <div class="analysis-item">
+                    <div class="label">📐 技术规格/参数</div>
+                    <div class="value">{{ analysis.tech_spec }}</div>
+                </div>
+                {% endif %}
+                {% if analysis.eligibility_requirements %}
+                <div class="analysis-item">
+                    <div class="label">📋 投标资格要求</div>
+                    <div class="value">{{ analysis.eligibility_requirements }}</div>
+                </div>
+                {% endif %}
+                {% if analysis.key_points %}
+                <div class="analysis-item">
+                    <div class="label">⭐ 关键注意事项</div>
+                    <div class="value">{{ analysis.key_points }}</div>
+                </div>
+                {% endif %}
+                {% if analysis.risk_warning %}
+                <div class="analysis-item">
+                    <div class="label">⚠️ 风险提示</div>
+                    <div class="value">{{ analysis.risk_warning }}</div>
+                </div>
+                {% endif %}
+                {% if analysis.suggested_approach %}
+                <div class="analysis-item">
+                    <div class="label">💡 建议技术方案方向</div>
+                    <div class="value">{{ analysis.suggested_approach }}</div>
+                </div>
+                {% endif %}
+                {% if analysis.full_analysis and not analysis.tech_requirements %}
+                <div class="analysis-item" style="grid-column:1/-1">
+                    <div class="label">📝 分析总结</div>
+                    <div class="value">{{ analysis.full_analysis }}</div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% elif not analysis %}
+        <div class="analysis-panel">
+            <div class="head notech">
+                <span style="font-size:20px">🤖</span>
+                <h3>尚未进行AI分析</h3>
+            </div>
+            <div class="body">
+                <p style="color:#5f6368;font-size:13px">点击上方"AI分析"按钮，DeepSeek将自动判断是否科技创新项目，并提取技术要求、投标资格等关键信息。</p>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if files %}
+        <!-- 文件标签页 -->
+        <div class="file-tabs" id="fileTabs">
+            {% for f in files %}
+            <button class="file-tab {{ 'active' if loop.first else '' }}" onclick="switchTab({{ loop.index0 }})">
+                {% if '.xlsx' in f.name or '.xls' in f.name %}📊
+                {% elif '.docx' in f.name or '.doc' in f.name %}📄
+                {% elif '.pdf' in f.name %}📕
+                {% elif '.zip' in f.name %}📦
+                {% else %}📎{% endif %}
+                {{ f.name[:60] }}{% if f.name|length > 60 %}...{% endif %}
+            </button>
+            {% endfor %}
+        </div>
+
+        <!-- 预览区 -->
+        <div class="preview-pane">
+            {% for f in files %}
+            <div class="preview-body file-panel" id="panel-{{ loop.index0 }}" style="{{ 'display:block' if loop.first else 'display:none' }}">
+                {{ f.html | safe }}
+            </div>
+            {% endfor %}
+        </div>
+
+        {% else %}
+        <div class="preview-pane">
+            <div class="empty-state">
+                <div class="icon">📭</div>
+                <p>暂无可预览的文件</p>
+                <p style="font-size:12px;margin-top:8px;color:#999">点击"下载原始附件"获取ZIP文件</p>
+                <a href="/download/{{ notice_id }}" class="btn btn-primary" style="margin-top:12px">⬇ 下载附件</a>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <script>
+        function switchTab(idx) {
+            document.querySelectorAll('.file-tab').forEach((t, i) => t.classList.toggle('active', i === idx));
+            document.querySelectorAll('.file-panel').forEach((p, i) => p.style.display = i === idx ? 'block' : 'none');
+        }
+        function searchInContent() {
+            const q = document.getElementById('searchBox').value.trim();
+            document.querySelectorAll('.file-panel').forEach(panel => {
+                if (!q) {
+                    panel.innerHTML = panel.getAttribute('data-original') || panel.innerHTML;
+                    return;
+                }
+                if (!panel.getAttribute('data-original')) {
+                    panel.setAttribute('data-original', panel.innerHTML);
+                }
+                const orig = panel.getAttribute('data-original');
+                const re = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
+                panel.innerHTML = orig.replace(re, m => '<mark style="background:#ffeb3b;padding:1px 2px">' + m + '</mark>');
+            });
+        }
+    </script>
+</body>
+</html>

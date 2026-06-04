@@ -1,0 +1,19 @@
+# SGCC ECP 招标公告爬虫 依赖
+# 核心依赖
+playwright>=1.40.0
+
+# 文档解析（用于解读下载的公告文件）
+python-docx>=0.8.11
+PyPDF2>=3.0.0
+pdfminer.six>=20221105
+openpyxl>=3.1.0
+xlrd>=2.0.0
+
+# Web界面
+flask>=2.3.0
+
+# AI分析（DeepSeek API）
+openai>=1.0.0
+
+# 可选：更好的中文支持
+# jieba>=0.42.1
